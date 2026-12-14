@@ -1,0 +1,18 @@
+# Dependencies & frontend build
+node_modules/
+dist/
+*.local
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE & local database files
+.openidea/
+*.db
+*.db-shm
+*.db-wal

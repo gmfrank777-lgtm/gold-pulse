@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Gold Pulse · 积存金 / 黄金ETF / 实物金决策终端</title>
+    <style>
+      html, body { background: #171719; color: #f5f5f7; margin: 0; }
+      html[data-theme="light"], html[data-theme="light"] body { background: #f4f3f0; color: #1c1c1e; }
+      button { background: transparent; color: inherit; border: none; }
+    </style>
+    <script>
+      try {
+        var rawPrefs = localStorage.getItem("gold_pulse_prefs_v1");
+        var prefs = rawPrefs ? JSON.parse(rawPrefs) : null;
+        var t = (prefs && prefs.theme) || localStorage.getItem("gold_pulse_theme_v1") || "auto";
+        var resolved =
+          t === "light" || t === "dark"
+            ? t
+            : window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark";
+        document.documentElement.dataset.themePref = t;
+        document.documentElement.dataset.theme = resolved;
+        if (prefs && (prefs.colorScheme === "cn" || prefs.colorScheme === "intl")) {
+          document.documentElement.dataset.colorScheme = prefs.colorScheme;
+        } else {
+          document.documentElement.dataset.colorScheme = "cn";
+        }
+        if (prefs && (prefs.density === "compact" || prefs.density === "large" || prefs.density === "normal")) {
+          document.documentElement.dataset.density = prefs.density;
+        }
+        if (localStorage.getItem("gold_pulse_sidebar_collapsed_v1") === "1") {
+          document.documentElement.dataset.sidebar = "collapsed";
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <div class="workbench-body">
+        <!-- macOS Translucent Source List Sidebar -->
+        <nav class="activity-bar" id="activity-bar" aria-label="主导航边栏">
+          <div class="activity-bar-top">
+            <button
+              type="button"
+              class="activity-brand-btn"
+              id="activity-brand-btn"
+              title="Gold Pulse · 返回实时行情"
+              aria-label="Gold Pulse 返回实时行情"
+            >
+              <span class="brand-badge" aria-hidden="true">Au</span>
+              <span class="sidebar-brand-meta">
+                <strong>Gold Pulse</strong>
+                <span>Au 999.9 实时终端</span>
+              </span>
+            </button>
+
+            <div class="sidebar-section-label" aria-hidden="true">行情与研判</div>
+
+            <div class="activity-nav-group" id="view-switch" role="tablist" aria-label="功能视图切换">
+              <button
+                type="button"
+                class="activity-btn active"
+                data-view="market"
+                title="实时行情 (⌘1 / Alt+1)"
+                aria-label="实时行情"
+                role="tab"
+                aria-selected="true"
+                aria-controls="market-view"
+              >
+                <span class="sidebar-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 22 22" width="17" height="17">
+                    <path
+                      class="icon-fill-accent"
+                      d="M3.5 15.5L8.2 10.6L11.8 14L18.5 6.5V17.5H3.5Z"
+                      fill="currentColor"
+                      opacity="0"
+                    />
+                    <path
+                      d="M3.5 15.5L8.2 10.6L11.8 14L18.5 6.5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M14.8 6.5H18.5V10.2"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.65"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">实时行情</span>
+              </button>
+
+              <button
+                type="button"
+                class="activity-btn"
+                data-view="analysis"
+                title="五维分析 (⌘2 / Alt+2)"
+                aria-label="五维分析"
+                role="tab"
+                aria-selected="false"
+                aria-controls="analysis-workspace"
+              >
+                <span class="sidebar-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 22 22" width="17" height="17">
+                    <polygon
+                      class="icon-fill-accent"
+                      points="11,2.6 19,8.4 16,17.8 6,17.8 3,8.4"
+                      fill="currentColor"
+                      opacity="0"
+                    />
+                    <polygon
+                      points="11,2.6 19,8.4 16,17.8 6,17.8 3,8.4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                    />
+                    <polygon
+                      points="11,6.6 15.3,9.7 13.7,14.8 8.3,14.8 6.7,9.7"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.2"
+                      stroke-linejoin="round"
+                      opacity="0.65"
+                    />
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">五维分析</span>
+                <span id="nav-score-badge" class="activity-badge mono">--</span>
+              </button>
+
+              <button
+                type="button"
+                class="activity-btn"
+                data-view="advisor"
+                title="AI 交易建议与持仓策略 (⌘3 / Alt+3)"
+                aria-label="AI 交易建议"
+                role="tab"
+                aria-selected="false"
+                aria-controls="advisor-workspace"
+              >
+                <span class="sidebar-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 22 22" width="17" height="17">
+                    <rect
+                      class="icon-fill-accent"
+                      x="3.2"
+                      y="6.4"
+                      width="15.6"
+                      height="11.6"
+                      rx="2.6"
+                      fill="currentColor"
+                      opacity="0"
+                    />
+                    <rect
+                      x="3.2"
+                      y="6.4"
+                      width="15.6"
+                      height="11.6"
+                      rx="2.6"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                    />
+                    <path
+                      d="M7.8 6.4V4.8C7.8 3.9 8.5 3.2 9.4 3.2H12.6C13.5 3.2 14.2 3.9 14.2 4.8V6.4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                    />
+                    <path
+                      d="M7.8 12.2H14.2M11 9.6V14.8"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">交易建议</span>
+                <span id="nav-advisor-badge" class="activity-badge mono">--</span>
+              </button>
+
+              <button
+                type="button"
+                class="activity-btn"
+                data-view="ai"
+                title="AI 辅助决策对话 (⌘4 / Alt+4)"
+                aria-label="AI 辅助决策"
+                role="tab"
+                aria-selected="false"
+                aria-controls="ai-workspace"
+              >
+                <span class="sidebar-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 22 22" width="17" height="17">
+                    <path
+                      class="icon-fill-accent"
+                      d="M11 2.8L13.1 8.4L18.7 10.5L13.1 12.6L11 18.2L8.9 12.6L3.3 10.5L8.9 8.4L11 2.8Z"
+                      fill="currentColor"
+                      opacity="0"
+                    />
+                    <path
+                      d="M11 2.8L13.1 8.4L18.7 10.5L13.1 12.6L11 18.2L8.9 12.6L3.3 10.5L8.9 8.4L11 2.8Z"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.55"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="17.2" cy="4.6" r="1.15" fill="currentColor" />
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">AI 决策</span>
+              </button>
+            </div>
+
+            <div class="sidebar-section-label sidebar-section-secondary" aria-hidden="true">系统</div>
+
+            <div class="activity-bar-bottom" aria-label="系统设置">
+              <button
+                type="button"
+                class="activity-btn"
+                id="btn-activity-settings"
+                data-view="settings"
+                title="设置 · 外观 / 偏好 / AI 配置 (⌘, / Ctrl+,)"
+                aria-label="打开设置"
+                aria-current="false"
+                aria-controls="settings-workspace"
+              >
+                <span class="sidebar-item-icon" aria-hidden="true">
+                  <svg viewBox="0 0 22 22" width="17" height="17">
+                    <circle class="icon-fill-accent" cx="11" cy="11" r="3.1" fill="currentColor" opacity="0" />
+                    <circle cx="11" cy="11" r="3.1" fill="none" stroke="currentColor" stroke-width="1.55" />
+                    <path
+                      d="M17.8 11c0-.45-.05-.88-.14-1.3l1.64-1.26-1.6-2.78-1.96.68a7.1 7.1 0 0 0-2.22-1.28L13.1 3h-4.2l-.42 2.06a7.1 7.1 0 0 0-2.22 1.28L4.3 5.66 2.7 8.44 4.34 9.7a7.2 7.2 0 0 0 0 2.6L2.7 13.56l1.6 2.78 1.96-.68c.67.55 1.42.98 2.22 1.28L8.9 19h4.2l.42-2.06c.8-.3 1.55-.73 2.22-1.28l1.96.68 1.6-2.78-1.64-1.26c.09-.42.14-.85.14-1.3Z"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.45"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">设置</span>
+                <span class="sidebar-shortcut-hint mono" aria-hidden="true">⌘,</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+
+        <!-- Main Workbench Column -->
+        <div class="workbench-main">
+          <!-- macOS Unified Liquid Glass Toolbar -->
+          <header class="workbench-header">
+            <div class="wb-header-left">
+              <button
+                type="button"
+                class="toolbar-icon-btn sidebar-toggle-btn"
+                id="btn-toggle-sidebar"
+                title="显示或隐藏边栏 (⌘\ / Ctrl+B)"
+                aria-label="显示或隐藏边栏"
+                aria-expanded="true"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                  <rect x="2.4" y="3.4" width="15.2" height="13.2" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.45" />
+                  <line x1="7.4" y1="3.6" x2="7.4" y2="16.4" stroke="currentColor" stroke-width="1.45" />
+                  <line x1="4.4" y1="7" x2="5.7" y2="7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+                  <line x1="4.4" y1="9.8" x2="5.7" y2="9.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+                </svg>
+              </button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <span class="brand-badge mobile-only-badge" aria-hidden="true">Au</span>
+              <div class="wb-title-stack">
+                <h1 id="wb-view-title" class="wb-view-title">实时行情</h1>
+                <span id="wb-view-sub" class="wb-view-sub">实时现货报价与盘口深度</span>
+              </div>
+            </div>
+
+            <div class="wb-header-right">
+              <div
+                class="status-pill toolbar-status-pill"
+                id="status-pill"
+                data-state="connecting"
+                role="status"
+                aria-live="polite"
+                title="行情连接状态与延迟"
+              >
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="status-text">连接中...</span>
+                <span class="status-sep" aria-hidden="true">·</span>
+                <span id="latency-badge" class="mono">-- ms</span>
+                <span class="status-sep" aria-hidden="true">·</span>
+                <span id="rate-badge" class="mono">0 t/s</span>
+              </div>
+
+              <button
+                type="button"
+                class="hdr-live-ticker view-hidden"
+                id="hdr-live-ticker"
+                title="点击返回实时行情主图"
+              >
+                <span class="hdr-ticker-dot" aria-hidden="true"></span>
+                <strong id="hdr-live-price" class="mono">--.--</strong>
+                <span id="hdr-live-unit" class="hdr-ticker-unit">USD/oz</span>
+                <span id="hdr-live-change" class="hdr-ticker-chg mono">--</span>
+              </button>
+
+              <div class="segmented compact" id="source-switch" role="group" aria-label="行情数据源切换">
+                <button
+                  type="button"
+                  class="seg-btn active"
+                  data-source="sge_spot"
+                  aria-pressed="true"
+                  title="免代理直连：上海金 Au99.99 + 伦敦现货黄金 XAU/USD + 实时离岸汇率"
+                >
+                  <span class="seg-dot" aria-hidden="true"></span>沪伦现货
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-source="binance"
+                  aria-pressed="false"
+                  title="周末及休市时段 7×24H 连续黄金报价风向标"
+                >
+                  <span class="seg-dot" aria-hidden="true"></span>24H · PAXG
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-source="okx"
+                  aria-pressed="false"
+                  title="周末及休市时段 7×24H 备用连续黄金报价"
+                >
+                  <span class="seg-dot" aria-hidden="true"></span>24H · XAUT
+                </button>
+              </div>
+
+              <div class="segmented compact" id="unit-switch" role="group" aria-label="计价单位切换">
+                <button type="button" class="seg-btn active" data-unit="cny_g" aria-pressed="true">人民币 / 克</button>
+                <button type="button" class="seg-btn" data-unit="usd_oz" aria-pressed="false">USD / 盎司</button>
+              </div>
+
+              <button
+                type="button"
+                class="theme-toggle-btn mobile-settings-btn"
+                id="mobile-settings-btn"
+                data-view="settings"
+                title="打开设置"
+                aria-label="打开设置"
+              >
+                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                  <path
+                    d="M10 12.8A2.8 2.8 0 1 0 10 7.2a2.8 2.8 0 0 0 0 5.6Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                  <path
+                    d="M16.2 10c0-.4-.04-.78-.12-1.15l1.48-1.15-1.45-2.5-1.76.62a6.4 6.4 0 0 0-2-1.16L12 2.8H9.1l-.35 1.86a6.4 6.4 0 0 0-2 1.16l-1.76-.62-1.45 2.5 1.48 1.15a6.5 6.5 0 0 0 0 2.3L3.54 12.3l1.45 2.5 1.76-.62c.6.5 1.28.9 2 1.16L9.1 17.2H12l.35-1.86c.72-.26 1.4-.66 2-1.16l1.76.62 1.45-2.5-1.48-1.15c.08-.37.12-.75.12-1.15Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <!-- View Stage: Dedicated 100%-Height Workspace per View -->
+          <div class="workbench-stage">
+            <!-- View 1: Market Terminal (Hero + Quick 5D Strip + Chart + Side Panel) -->
+            <div class="view-pane market-pane" id="market-view">
+              <section class="hero-strip">
+                <div class="hero-price-block">
+                  <div class="price-label-row">
+                    <span id="active-pair-label" class="pair-tag">上海金 Au99.99 / 伦敦现货 XAU · 实时汇率基准</span>
+                    <span id="session-status-badge" class="session-pill">时段同步中</span>
+                    <span id="etf-session-badge" class="session-pill muted view-hidden">黄金ETF</span>
+                  </div>
+                  <div class="price-main-row">
+                    <span id="main-price" class="main-price mono">--.--</span>
+                    <span id="main-unit" class="main-unit">USD/oz</span>
+                    <span id="change-badge" class="change-badge mono">--</span>
+                  </div>
+                  <div class="price-sub-row">
+                    <span id="alt-price-text" class="mono">折算参考: --</span>
+                    <span class="divider" aria-hidden="true">|</span>
+                    <span id="fx-rate-text" class="mono">USD/CNY: --</span>
+                  </div>
+                  <div class="hero-range-row" id="hero-range-row" aria-label="24 小时价格区间位置">
+                    <span class="hero-range-label">24H 区间</span>
+                    <span id="hero-range-low" class="hero-range-bound mono">--</span>
+                    <div class="hero-range-track" aria-hidden="true">
+                      <div id="hero-range-fill" class="hero-range-fill" style="width: 50%"></div>
+                      <span id="hero-range-pin" class="hero-range-pin" style="left: 50%"></span>
+                    </div>
+                    <span id="hero-range-high" class="hero-range-bound mono">--</span>
+                    <span id="hero-range-pct" class="hero-range-pct mono">--</span>
+                  </div>
+                </div>
+
+                <div class="hero-stats">
+                  <div class="stat-card">
+                    <span class="stat-label">24H 最高</span>
+                    <strong id="stat-high" class="stat-value mono">--</strong>
+                  </div>
+                  <div class="stat-card">
+                    <span class="stat-label">24H 最低</span>
+                    <strong id="stat-low" class="stat-value mono">--</strong>
+                  </div>
+                  <div class="stat-card">
+                    <span class="stat-label" id="stat-vol-label">上海金 Au99.99</span>
+                    <strong id="stat-vol" class="stat-value mono">--</strong>
+                  </div>
+                  <div class="stat-card">
+                    <span class="stat-label" id="stat-bbo-label">沪伦溢价 / ETF</span>
+                    <strong id="stat-bbo" class="stat-value mono">--</strong>
+                  </div>
+                </div>
+              </section>
+
+              <section class="quick-advice-strip" id="quick-advice-strip" aria-label="五维分析速览">
+                <div class="qa-left">
+                  <span class="qa-brand">五维研判</span>
+                  <span id="qa-composite" class="qa-composite mono">计算中...</span>
+                  <span id="qa-regime" class="qa-regime">正在加载基本面/技术面/资金面/政策面/消息面...</span>
+                </div>
+                <div class="qa-horizons">
+                  <button type="button" class="qa-chip" data-open-horizon="short">
+                    <span class="qa-chip-label">短期</span>
+                    <strong id="qa-short-val" class="mono">--</strong>
+                  </button>
+                  <button type="button" class="qa-chip" data-open-horizon="mediumLong">
+                    <span class="qa-chip-label">中长期</span>
+                    <strong id="qa-mid-val" class="mono">--</strong>
+                  </button>
+                  <button type="button" class="qa-chip" data-open-horizon="long">
+                    <span class="qa-chip-label">长期</span>
+                    <strong id="qa-long-val" class="mono">--</strong>
+                  </button>
+                  <button type="button" class="qa-chip qa-advisor-chip" id="qa-advisor-chip" title="打开 AI 交易建议与持仓策略">
+                    <span class="qa-chip-label">持仓建议</span>
+                    <strong id="qa-advisor-val" class="mono">配置持仓</strong>
+                  </button>
+                  <button type="button" class="qa-cta" id="qa-open-report">查看完整报告 →</button>
+                </div>
+              </section>
+
+              <main class="workspace" id="market-workspace">
+                <section class="panel chart-panel">
+                  <div class="chart-toolbar">
+                    <div class="toolbar-left">
+                      <div class="segmented compact" id="chart-mode-switch" role="group" aria-label="图表模式">
+                        <button type="button" class="seg-btn active" data-mode="area">分时趋势</button>
+                        <button type="button" class="seg-btn" data-mode="candle">K 线图</button>
+                      </div>
+
+                      <div class="tf-group" id="tf-switch" role="group" aria-label="周期选择">
+                        <button type="button" class="tf-btn active" data-tf="1m">1分</button>
+                        <button type="button" class="tf-btn" data-tf="5m">5分</button>
+                        <button type="button" class="tf-btn" data-tf="15m">15分</button>
+                        <button type="button" class="tf-btn" data-tf="1h">1时</button>
+                        <button type="button" class="tf-btn" data-tf="4h">4时</button>
+                        <button type="button" class="tf-btn" data-tf="1d">日线</button>
+                      </div>
+
+                      <div class="overlay-group" id="overlay-switch" role="group" aria-label="技术叠加">
+                        <button type="button" class="overlay-btn" data-overlay="ma" title="叠加 MA20 / MA60 均线">MA</button>
+                        <button type="button" class="overlay-btn" data-overlay="boll" title="叠加布林带上下轨">BOLL</button>
+                        <button type="button" class="overlay-btn" data-overlay="levels" title="叠加日线 S1 / Pivot / R1 支撑阻力位">支撑阻力</button>
+                        <button type="button" class="overlay-btn" data-overlay="strategy" title="叠加 AI 交易策略成本/买点/止盈/止损参考线">策略点位</button>
+                        <button type="button" class="overlay-btn" data-overlay="lots" title="在主图打点标注已记录的分批买入/卖出位置">买卖点</button>
+                      </div>
+
+                      <div class="overlay-group" id="sub-ind-switch" role="group" aria-label="副图指标">
+                        <button type="button" class="overlay-btn active" data-sub="volume" title="底部显示成交量柱">VOL</button>
+                        <button type="button" class="overlay-btn" data-sub="rsi" title="底部切换为 RSI(14) 强弱指标">RSI</button>
+                        <button type="button" class="overlay-btn" data-sub="macd" title="底部切换为 MACD(12,26,9) 动量柱">MACD</button>
+                      </div>
+                    </div>
+
+                    <div class="toolbar-right">
+                      <div class="ohlc-bar mono" id="ohlc-bar">
+                        <span>开 <b id="ohlc-o">--</b></span>
+                        <span>高 <b id="ohlc-h">--</b></span>
+                        <span>低 <b id="ohlc-l">--</b></span>
+                        <span>收 <b id="ohlc-c">--</b></span>
+                      </div>
+                      <button type="button" id="fit-btn" class="ghost-btn" title="自适应时间轴">重置视角</button>
+                    </div>
+                  </div>
+
+                  <div class="chart-stage">
+                    <div id="chart-history-notice" class="chart-history-notice view-hidden" role="status">
+                      <span id="chart-history-notice-text">历史 K 线接口暂时不可用，当前仅展示实时推送。</span>
+                      <div class="chart-notice-actions">
+                        <button type="button" id="btn-retry-history" class="mini-tab">重试加载</button>
+                        <button type="button" id="btn-switch-binance" class="gold-btn">切换 沪伦现货直连</button>
+                      </div>
+                    </div>
+                    <div id="chart-container" class="chart-container" role="img" aria-label="实时黄金价格走势图"></div>
+                    <div id="chart-loading" class="chart-loading">正在拉取历史黄金趋势数据...</div>
+                  </div>
+                </section>
+
+                <aside class="side-column" id="market-side-column" data-mobile-panel="book">
+                  <div class="mobile-side-tabs" id="mobile-side-tabs" role="tablist" aria-label="行情明细切换">
+                    <button type="button" class="mobile-side-tab active" data-side-tab="book" role="tab" aria-selected="true">国内基准</button>
+                    <button type="button" class="mobile-side-tab" data-side-tab="alerts" role="tab" aria-selected="false">多条预警</button>
+                    <button type="button" class="mobile-side-tab" data-side-tab="tape" role="tab" aria-selected="false">实时变动</button>
+                  </div>
+                  <section class="panel book-panel">
+                    <div class="panel-header">
+                      <h2 id="book-panel-title">国内金价与溢价雷达</h2>
+                      <span id="spread-text" class="panel-meta mono">实时基准</span>
+                    </div>
+
+                    <div id="domestic-radar-box" class="dom-radar-box">
+                      <div class="dom-radar-grid">
+                        <div class="dom-radar-cell">
+                          <span class="dom-radar-lbl">上海金 Au99.99</span>
+                          <strong id="dom-au9999-px" class="dom-radar-px mono">--</strong>
+                          <span id="dom-au9999-sub" class="dom-radar-sub mono">加载中...</span>
+                        </div>
+                        <div class="dom-radar-cell">
+                          <span class="dom-radar-lbl">黄金 T+D (含夜盘)</span>
+                          <strong id="dom-autd-px" class="dom-radar-px mono">--</strong>
+                          <span id="dom-autd-sub" class="dom-radar-sub mono">--</span>
+                        </div>
+                        <div class="dom-radar-cell">
+                          <span class="dom-radar-lbl">黄金ETF (518880)</span>
+                          <strong id="dom-etf-px" class="dom-radar-px mono">--</strong>
+                          <span id="dom-etf-sub" class="dom-radar-sub mono">--</span>
+                        </div>
+                        <div class="dom-radar-cell">
+                          <span class="dom-radar-lbl">国际金折算克价</span>
+                          <strong id="dom-parity-px" class="dom-radar-px mono">--</strong>
+                          <span id="dom-parity-sub" class="dom-radar-sub mono">--</span>
+                        </div>
+                      </div>
+                      <div class="dom-premium-strip" id="dom-premium-strip">
+                        <span id="dom-premium-val" class="mono">沪伦溢价校准中...</span>
+                        <span id="dom-implied-val" class="mono">--</span>
+                      </div>
+                    </div>
+
+                    <div id="crypto-bbo-box" class="crypto-bbo-box view-hidden">
+                      <div class="bbo-grid">
+                        <div class="bbo-box bid">
+                          <span class="bbo-tag">买一 Bid</span>
+                          <strong id="bid-price" class="bbo-price mono">--</strong>
+                          <span id="bid-qty" class="bbo-qty mono">-- oz</span>
+                        </div>
+                        <div class="bbo-box ask">
+                          <span class="bbo-tag">卖一 Ask</span>
+                          <strong id="ask-price" class="bbo-price mono">--</strong>
+                          <span id="ask-qty" class="bbo-qty mono">-- oz</span>
+                        </div>
+                      </div>
+                      <div class="depth-bar" aria-label="买卖盘挂单占比">
+                        <div id="depth-bid-fill" class="depth-bid" style="width: 50%"></div>
+                        <div id="depth-ask-fill" class="depth-ask" style="width: 50%"></div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="panel alert-panel" id="alert-panel">
+                    <div class="panel-header">
+                      <h2>价格预警</h2>
+                      <span id="alert-status" class="panel-meta mono">0 条监控</span>
+                    </div>
+                    <div class="alert-form">
+                      <select id="alert-dir" aria-label="触发条件">
+                        <option value="above">涨破 ≥</option>
+                        <option value="below">跌破 ≤</option>
+                        <option value="pct">15分波动 ≥%</option>
+                      </select>
+                      <input id="alert-input" type="number" step="0.1" placeholder="输入目标价" />
+                      <button type="button" id="alert-toggle" class="gold-btn">+ 添加</button>
+                    </div>
+                    <div class="alert-quick-row" id="alert-quick-row" aria-label="快捷填入参考价位">
+                      <span class="alert-quick-label">快捷设价</span>
+                      <button type="button" class="alert-quick-chip mono" data-alert-pct="-1">-1%</button>
+                      <button type="button" class="alert-quick-chip mono" data-alert-pct="-0.5">-0.5%</button>
+                      <button type="button" class="alert-quick-chip mono" data-alert-pct="0.5">+0.5%</button>
+                      <button type="button" class="alert-quick-chip mono" data-alert-pct="1">+1%</button>
+                    </div>
+                    <p class="alert-hint" id="alert-hint" role="status" aria-live="polite">触及目标价时将在图表标注并弹出系统提醒。</p>
+                    <ul id="alert-list" class="alert-list"></ul>
+                  </section>
+
+                  <section class="panel tape-panel">
+                    <div class="panel-header">
+                      <h2>实时报价流水</h2>
+                      <span class="panel-meta">最新 40 笔</span>
+                    </div>
+                    <div class="tape-head mono">
+                      <span>时间</span>
+                      <span>报价</span>
+                      <span id="tape-qty-col-head">数量</span>
+                      <span>延迟</span>
+                    </div>
+                    <ul id="trade-tape" class="trade-tape mono"></ul>
+                  </section>
+                </aside>
+              </main>
+            </div>
+
+            <!-- View 2: 5-Dimension Analysis -->
+            <section class="view-pane analysis-workspace view-hidden" id="analysis-workspace" aria-label="五维全景分析与投资建议"></section>
+
+            <!-- View 3: AI Trade Advisor & Portfolio -->
+            <section class="view-pane advisor-workspace view-hidden" id="advisor-workspace" aria-label="AI 交易建议与持仓策略"></section>
+
+            <!-- View 4: AI Decision Chat Studio -->
+            <section class="view-pane ai-workspace view-hidden" id="ai-workspace" aria-label="自定义 AI 模型辅助决策对话"></section>
+
+            <!-- View 5: Unified VS Code Settings Center (Style / Preferences / AI Config / Data) -->
+            <section class="view-pane settings-workspace view-hidden" id="settings-workspace" aria-label="终端设置中心">
+              <div class="settings-shell">
+                <aside class="panel settings-nav-panel">
+                  <div class="settings-nav-head">
+                    <h2>设置菜单</h2>
+                    <button type="button" class="mini-tab" id="btn-settings-back" title="返回上一视图">← 返回</button>
+                  </div>
+                  <div class="settings-nav-list" id="settings-nav-list" role="tablist" aria-label="设置分类">
+                    <button type="button" class="settings-nav-item active" data-settings-tab="appearance" role="tab" aria-selected="true" aria-controls="settings-panel-appearance">
+                      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                        <circle cx="10" cy="10" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M10 2.4V4.2M10 15.8V17.6M2.4 10H4.2M15.8 10H17.6M4.7 4.7L6 6M14 14L15.3 15.3M15.3 4.7L14 6M6 14L4.7 15.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      </svg>
+                      <div>
+                        <strong>样式配置</strong>
+                        <span>主题 · 涨跌配色 · 密度</span>
+                      </div>
+                    </button>
+
+                    <button type="button" class="settings-nav-item" data-settings-tab="preferences" role="tab" aria-selected="false" aria-controls="settings-panel-preferences">
+                      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                        <path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                        <circle cx="7.5" cy="6" r="1.8" fill="var(--bg-panel)" stroke="currentColor" stroke-width="1.5" />
+                        <circle cx="13" cy="10" r="1.8" fill="var(--bg-panel)" stroke="currentColor" stroke-width="1.5" />
+                        <circle cx="9" cy="14" r="1.8" fill="var(--bg-panel)" stroke="currentColor" stroke-width="1.5" />
+                      </svg>
+                      <div>
+                        <strong>偏好设置</strong>
+                        <span>国内溢价 · 托盘 · 单位</span>
+                      </div>
+                    </button>
+
+                    <button type="button" class="settings-nav-item" data-settings-tab="ai" role="tab" aria-selected="false" aria-controls="settings-panel-ai">
+                      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                        <path d="M10 2.5L11.9 7.6L17 9.5L11.9 11.4L10 16.5L8.1 11.4L3 9.5L8.1 7.6L10 2.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                      </svg>
+                      <div>
+                        <strong>AI 模型配置</strong>
+                        <span>模型切换 · 密钥 · 偏好</span>
+                      </div>
+                    </button>
+
+                    <button type="button" class="settings-nav-item" data-settings-tab="data" role="tab" aria-selected="false" aria-controls="settings-panel-data">
+                      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                        <ellipse cx="10" cy="5.5" rx="6" ry="2.4" fill="none" stroke="currentColor" stroke-width="1.5" />
+                        <path d="M4 5.5v4.5c0 1.3 2.7 2.4 6 2.4s6-1.1 6-2.4V5.5M4 10v4.5c0 1.3 2.7 2.4 6 2.4s6-1.1 6-2.4V10" fill="none" stroke="currentColor" stroke-width="1.5" />
+                      </svg>
+                      <div>
+                        <strong>数据与备份</strong>
+                        <span>备份恢复 · 快捷键</span>
+                      </div>
+                    </button>
+                  </div>
+                </aside>
+
+                <div class="panel settings-content-panel">
+                  <!-- Section 1: Appearance & Style -->
+                  <div class="settings-section-pane" id="settings-panel-appearance" data-settings-pane="appearance">
+                    <div class="settings-pane-head">
+                      <div>
+                        <h2>样式配置</h2>
+                        <p>自定义终端外观主题、K 线涨跌配色习惯与信息显示密度，所有改动即时生效并自动记忆。</p>
+                      </div>
+                    </div>
+
+                    <div class="settings-group-card">
+                      <div class="settings-group-title">外观（快捷键 ⌘⇧T / Ctrl+Shift+T）</div>
+                      <div class="theme-card-grid theme-card-grid-3" id="theme-card-switch" role="group" aria-label="外观选择">
+                        <button type="button" class="theme-choice-card" data-theme-choice="auto">
+                          <div class="theme-preview preview-auto" aria-hidden="true">
+                            <span class="tp-half tp-half-light">
+                              <span class="tp-dots"><em></em><em></em><em></em></span>
+                              <span class="tp-bar"></span>
+                              <span class="tp-body"><i></i><b></b></span>
+                            </span>
+                            <span class="tp-half tp-half-dark">
+                              <span class="tp-bar"></span>
+                              <span class="tp-body"><i></i><b></b></span>
+                            </span>
+                          </div>
+                          <div class="theme-choice-meta">
+                            <strong>自动</strong>
+                            <span>跟随系统浅色 / 深色外观</span>
+                          </div>
+                        </button>
+                        <button type="button" class="theme-choice-card" data-theme-choice="light">
+                          <div class="theme-preview preview-light" aria-hidden="true">
+                            <span class="tp-dots"><em></em><em></em><em></em></span>
+                            <span class="tp-bar"></span>
+                            <span class="tp-body"><i></i><b></b></span>
+                          </div>
+                          <div class="theme-choice-meta">
+                            <strong>浅色</strong>
+                            <span>清雅日间 macOS 浅色外观</span>
+                          </div>
+                        </button>
+                        <button type="button" class="theme-choice-card active" data-theme-choice="dark">
+                          <div class="theme-preview preview-dark" aria-hidden="true">
+                            <span class="tp-dots"><em></em><em></em><em></em></span>
+                            <span class="tp-bar"></span>
+                            <span class="tp-body"><i></i><b></b></span>
+                          </div>
+                          <div class="theme-choice-meta">
+                            <strong>深色</strong>
+                            <span>石墨灰暗金低眩光外观</span>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="settings-group-card">
+                      <div class="settings-item-row">
+                        <div class="settings-item-info">
+                          <strong>涨跌配色习惯</strong>
+                          <span>同时作用于主图 K 线、成交量柱、盘口买卖价、盈亏徽章及五维方向标签。</span>
+                        </div>
+                        <div class="segmented compact" id="color-scheme-switch" role="group" aria-label="涨跌配色习惯">
+                          <button type="button" class="seg-btn active" data-scheme="intl">绿涨红跌（国际）</button>
+                          <button type="button" class="seg-btn" data-scheme="cn">红涨绿跌（国内）</button>
+                        </div>
+                      </div>
+
+                      <div class="settings-item-row">
+                        <div class="settings-item-info">
+                          <strong>界面字号与信息密度</strong>
+                          <span>根据屏幕尺寸与阅读距离调节全局文字大小。</span>
+                        </div>
+                        <div class="segmented compact" id="density-switch" role="group" aria-label="显示密度">
+                          <button type="button" class="seg-btn" data-density="compact">紧凑</button>
+                          <button type="button" class="seg-btn active" data-density="normal">舒适</button>
+                          <button type="button" class="seg-btn" data-density="large">大字</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Section 2: Market & App Preferences -->
+                  <div class="settings-section-pane view-hidden" id="settings-panel-preferences" data-settings-pane="preferences">
+                    <div class="settings-pane-head">
+                      <div>
+                        <h2>行情与终端偏好</h2>
+                        <p>调整国内银行积存金/上海金内外盘溢价偏移、系统托盘行为与默认行情配置。</p>
+                      </div>
+                    </div>
+
+                    <div class="settings-group-card">
+                      <label class="settings-item-row settings-check-row">
+                        <div class="settings-item-info">
+                          <strong>自动对齐上海金 Au99.99 实时溢价（推荐）</strong>
+                          <span>开启后自动根据上海黄金交易所 Au99.99 / T+D 与实时离岸汇率计算沪伦金溢价，使人民币克价精准贴合国内积存金与黄金ETF基准。</span>
+                        </div>
+                        <input type="checkbox" id="settings-auto-premium" class="settings-switch-chk" checked />
+                      </label>
+
+                      <div class="settings-item-row col-mobile">
+                        <div class="settings-item-info">
+                          <strong>自定义渠道溢价偏移（¥/克）</strong>
+                          <span>若您的特定银行积存金报价与上海金仍有固定偏差，可关闭自动对齐并在此手动指定偏移值。</span>
+                        </div>
+                        <div class="settings-premium-control">
+                          <span class="settings-sub mono" id="premium-preview-badge">自动校准中</span>
+                          <div class="settings-premium-wrap">
+                            <input
+                              id="settings-premium-input"
+                              class="mono"
+                              type="number"
+                              step="0.5"
+                              min="-50"
+                              max="150"
+                              value="0"
+                              placeholder="如 +3.0"
+                            />
+                            <button type="button" class="mini-tab" id="btn-reset-premium">恢复自动</button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <label class="settings-item-row settings-check-row">
+                        <div class="settings-item-info">
+                          <strong>关闭窗口时最小化到系统托盘</strong>
+                          <span>关闭窗口后程序留在托盘后台运行，继续监测实时金价并发送预警提醒。</span>
+                        </div>
+                        <input type="checkbox" id="settings-close-tray" class="settings-switch-chk" checked />
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- Section 3: AI Model Configuration (Mounted by AiChatStudioView) -->
+                  <div class="settings-section-pane view-hidden" id="settings-panel-ai" data-settings-pane="ai">
+                    <div id="settings-ai-mount" class="settings-ai-mount"></div>
+                  </div>
+
+                  <!-- Section 4: Data Backup & Shortcuts -->
+                  <div class="settings-section-pane view-hidden" id="settings-panel-data" data-settings-pane="data">
+                    <div class="settings-pane-head">
+                      <div>
+                        <h2>数据备份与快捷键</h2>
+                        <p>持仓记录、价格预警、AI 配置与历史对话均保存在本机，可随时导出备份或迁移恢复。</p>
+                      </div>
+                    </div>
+
+                    <div class="settings-group-card">
+                      <div class="settings-item-row col-mobile">
+                        <div class="settings-item-info">
+                          <strong>数据备份与恢复</strong>
+                          <span>一键导出或恢复全部持仓、分批买卖记录、预警规则、AI 配置与归档报告。</span>
+                        </div>
+                        <div class="settings-backup-row">
+                          <button type="button" class="gold-btn" id="btn-export-backup">导出数据备份</button>
+                          <button type="button" class="ghost-btn" id="btn-import-backup">导入恢复</button>
+                          <input type="file" id="input-import-backup" accept=".json,application/json" class="view-hidden" />
+                        </div>
+                      </div>
+                      <div class="settings-toast view-hidden" id="settings-toast" role="status" aria-live="polite"></div>
+                    </div>
+
+                    <div class="settings-group-card settings-shortcuts-card">
+                      <div class="settings-group-title">全局键盘快捷键</div>
+                      <div class="shortcut-grid mono">
+                        <div class="shortcut-row"><kbd>⌘ / Alt + 1 ~ 4</kbd><span>切换 实时行情 / 五维分析 / 交易建议 / AI决策</span></div>
+                        <div class="shortcut-row"><kbd>⌘ \ / Ctrl + B</kbd><span>显示或隐藏左侧边栏</span></div>
+                        <div class="shortcut-row"><kbd>⌘ , / Ctrl + ,</kbd><span>打开 / 返回 设置</span></div>
+                        <div class="shortcut-row"><kbd>⌘⇧T / Ctrl+Shift+T</kbd><span>快速切换 深色 / 浅色 外观</span></div>
+                        <div class="shortcut-row"><kbd>⌘ N / Ctrl + N</kbd><span>在 AI 辅助决策视图新建空白对话</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Subtle macOS Finder-Style Secondary Info Footer (Scoped to Main Pane for Full-Height Split View) -->
+          <footer class="statusbar">
+            <div class="statusbar-left">
+              <span id="endpoint-info" class="mono">行情源: --</span>
+              <span id="runtime-badge" class="runtime-tag">实时直连</span>
+            </div>
+            <div class="statusbar-right">
+              <span class="disclaimer-note">上海金 Au99.99 · 黄金ETF · 国际现货实时终端 · 仅供参考，不构成投资建议</span>
+            </div>
+          </footer>
+        </div>
+      </div>
+
+      <!-- iOS 26 Floating Liquid Glass Bottom 4-Tab Bar (visible on <= 820px) -->
+      <nav class="mobile-tabbar" id="mobile-tabbar" role="tablist" aria-label="移动端主导航">
+        <button type="button" class="mobile-tab-btn active" data-view="market" role="tab" aria-selected="true" aria-controls="market-view">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <path class="icon-fill-accent" d="M3 14l4-4 3 3 6-7V16H3Z" fill="currentColor" opacity="0" />
+            <path d="M3 14l4-4 3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>行情</span>
+        </button>
+        <button type="button" class="mobile-tab-btn" data-view="analysis" role="tab" aria-selected="false" aria-controls="analysis-workspace">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <polygon class="icon-fill-accent" points="10,2 17,7 14,16 6,16 3,7" fill="currentColor" opacity="0" />
+            <polygon points="10,2 17,7 14,16 6,16 3,7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+          <span>五维</span>
+          <em id="mobile-score-dot" class="mobile-tab-badge mono">--</em>
+        </button>
+        <button type="button" class="mobile-tab-btn" data-view="advisor" role="tab" aria-selected="false" aria-controls="advisor-workspace">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <rect class="icon-fill-accent" x="3" y="4" width="14" height="12" rx="2.5" fill="currentColor" opacity="0" />
+            <rect x="3" y="4" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+            <path d="M7 10h6M10 7v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <span>策略</span>
+        </button>
+        <button type="button" class="mobile-tab-btn" data-view="ai" role="tab" aria-selected="false" aria-controls="ai-workspace">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <path class="icon-fill-accent" d="M10 2.5l1.8 4.7 4.7 1.8-4.7 1.8L10 15.5l-1.8-4.7-4.7-1.8 4.7-1.8L10 2.5Z" fill="currentColor" opacity="0" />
+            <path d="M10 2.5l1.8 4.7 4.7 1.8-4.7 1.8L10 15.5l-1.8-4.7-4.7-1.8 4.7-1.8L10 2.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          </svg>
+          <span>AI决策</span>
+        </button>
+      </nav>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
